@@ -1,0 +1,20 @@
+name: auto-code-review
+inputs:
+  pr_number: {type: number, required: true}
+  budget_rounds: {type: number, default: 3}
+  stop_on_green: {type: boolean, default: true}
+steps:
+  - id: static-scan
+    run: packages.auto_code.automation.reviewers.static_scan
+    with: {policy: packages/auto-code/guardrails/redflags.yaml}
+  - id: write-tests
+    run: packages.auto_code.automation.generators.write_missing_tests
+  - id: run-ci
+    run: packages.auto_code.automation.ci_hooks.trigger_for_pr
+  - id: decide
+    run: packages.auto_code.automation.reviewers.decide_next
+    with:
+      stop_on_green: ${{inputs.stop_on_green}}
+      remaining_rounds: ${{inputs.budget_rounds}}
+control:
+  retry_failed_steps: true

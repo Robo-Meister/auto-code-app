@@ -1,0 +1,4 @@
+allow_languages: [python, php, js, ts]
+deny_paths: ["**/.env", "**/secrets/**", "**/id_rsa*", "**/.ssh/**"]
+max_file_kb: 256
+code_style: {python: "pep8", js: "eslint:recommended", php: "psr-12"}

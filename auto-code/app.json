@@ -1,0 +1,26 @@
+{
+  "name": "auto-code",
+  "title": "Automatic Code Generation Pack",
+  "version": "0.1.0",
+  "type": "workflow-pack",
+  "entry_workflows": [
+    "workflows/auto_code_generate.yml",
+    "workflows/auto_code_review.yml"
+  ],
+  "requires": {
+    "flowbeacon": ">=1.0.0",
+    "internalAI": ">=1.0.0",
+    "workflowAI": ">=1.0.0"
+  },
+  "capabilities": [
+    "rag",
+    "scm",
+    "ci",
+    "long-running"
+  ],
+  "permissions": [
+    "scm:readwrite",
+    "secrets:read",
+    "ci:trigger"
+  ]
+}

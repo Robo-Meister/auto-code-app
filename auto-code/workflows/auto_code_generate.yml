@@ -1,0 +1,53 @@
+name: auto-code-generate
+description: Generate or update code using contextual repo memory and multi-step planning.
+triggers: [manual, api]
+inputs:
+  repo_url: {type: string, required: true}
+  goal: {type: text, required: true}
+  path_scope: {type: string, required: false}
+  time_budget_hours: {type: number, default: 24}
+  max_subtasks: {type: number, default: 12}
+steps:
+  - id: fetch-context
+    run: packages.auto_code.automation.memory.build_repo_index
+    with:
+      repo_url: ${{inputs.repo_url}}
+      path_scope: ${{inputs.path_scope}}
+      index_backend: "faiss"
+  - id: plan
+    run: packages.auto_code.automation.planner.make_plan
+    with:
+      goal: ${{inputs.goal}}
+      constraints:
+        max_subtasks: ${{inputs.max_subtasks}}
+        guardrails: packages/auto-code/guardrails/policy.yaml
+  - id: loop-subtasks
+    loop: ${{steps.plan.output.subtasks}}
+    run: packages.auto_code.automation.generators.execute_subtask
+    with:
+      subtask: ${{item}}
+      memory_ref: ${{steps.fetch-context.output.index_ref}}
+      guardrails: packages/auto-code/guardrails/policy.yaml
+      checkpoint_key: "auto_code_generate:${{inputs.repo_url}}"
+  - id: commit-and-pr
+    run: packages.auto_code.automation.gitops.commit_and_open_pr
+    with:
+      repo_url: ${{inputs.repo_url}}
+      branch_name: "auto-code/${{hash(inputs.goal)}}"
+      title: "[auto-code] ${{ truncate(inputs.goal, 60) }}"
+  - id: trigger-ci
+    run: packages.auto_code.automation.ci_hooks.trigger
+    with:
+      repo_url: ${{inputs.repo_url}}
+      branch: ${{steps.commit-and-pr.output.branch}}
+  - id: review-loop
+    run: packages/auto-code/workflows/auto_code_review.yml
+    with:
+      pr_number: ${{steps.commit-and-pr.output.pr_number}}
+      budget_rounds: 3
+      stop_on_green: true
+long_running:
+  checkpoint: packages.auto_code.automation.checkpoints.store
+  heartbeat_seconds: 60
+  lease_seconds: 900
+  retry: {max: 5, backoff: exp}

@@ -1,0 +1,9 @@
+secrets:
+  - "AKIA[0-9A-Z]{16}"
+  - "AIza[0-9A-Za-z\-_]{35}"
+  - "-----BEGIN PRIVATE KEY-----"
+dangerous_calls:
+  - "eval\("
+  - "exec\("
+licenses_denylist:
+  - "AGPL-3.0-only"
